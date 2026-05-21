@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <title>Quota de mercat de navegadors</title>
+  <!-- Carga la librería de Google Charts desde su CDN -->
+  <script src="https://www.gstatic.com/charts/loader.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; } /* Fuente y centrado general */
+    h1 { margin: 20px 0; } /* Margen del título */
+    .controls { margin: 15px 0; } /* Margen del bloque de botones */
+    .controls label { margin: 0 15px; font-size: 1.1em; cursor: pointer; } /* Estilo de cada radio button */
+    .chart { display: none; margin: 20px auto; } /* Por defecto los gráficos están ocultos */
+    .chart.visible { display: inline-block; } /* El gráfico con clase "visible" se muestra */
+  </style>
+</head>
+<body>
+  <h1>Quota de mercat de navegadors</h1>
+
+  <!-- Controles: 3 radio buttons para elegir el tipo de gráfico -->
+  <div class="controls">
+    <!-- Al cambiar cada radio, llama a show() con el id del gráfico correspondiente -->
+    <label><input type="radio" name="chart" value="bar"   checked onchange="show('bar')">   Barres</label>
+    <label><input type="radio" name="chart" value="pie"          onchange="show('pie')">   Pastís</label>
+    <label><input type="radio" name="chart" value="donut"        onchange="show('donut')"> Donut</label>
+  </div>
+
+  <!-- Contenedores donde se renderizará cada gráfico. "bar" empieza visible -->
+  <div id="bar"   class="chart visible"></div>
+  <div id="pie"   class="chart"></div>
+  <div id="donut" class="chart"></div>
+
+  <script>
+    // Carga el paquete 'corechart' de Google Charts (incluye barras, pie, donut...)
+    google.charts.load('current', { packages: ['corechart'] });
+    // Cuando la librería esté lista, ejecuta drawCharts
+    google.charts.setOnLoadCallback(drawCharts);
+
+    // Datos en formato array: primera fila = cabecera, resto = filas de datos
+    const data = [
+      ['Navegador', 'Percentatge'],
+      ['Google Chrome',     63.59],
+      ['Safari',            19.14],
+      ['Firefox',            3.76],
+      ['Edge',               3.41],
+      ['Samsung Internet',   3.31],
+      ['Opera',              2.19],
+      ['Altres',             4.60]
+    ];
+
+    function drawCharts() {
+      // Convierte el array de datos en una tabla que entiende Google Charts
+      const table = google.visualization.arrayToDataTable(data);
+
+      // Crea y dibuja el gráfico de BARRAS en el div #bar
+      new google.visualization.BarChart(document.getElementById('bar')).draw(table, {
+        title: 'Gràfic de barres', width: 1000, height: 650
+      });
+
+      // Crea y dibuja el gráfico de PASTEL en el div #pie
+      new google.visualization.PieChart(document.getElementById('pie')).draw(table, {
+        title: 'Gràfic de pastís', width: 900, height: 650
+      });
+
+      // Crea y dibuja el gráfico DONUT en el div #donut (pieHole: 0.4 crea el agujero central)
+      new google.visualization.PieChart(document.getElementById('donut')).draw(table, {
+        title: 'Gràfic de donut', width: 900, height: 650, pieHole: 0.4
+      });
+    }
+
+    function show(id) {
+      // Quita la clase "visible" de TODOS los gráficos (los oculta todos)
+      document.querySelectorAll('.chart').forEach(c => c.classList.remove('visible'));
+      // Añade "visible" solo al gráfico con el id recibido (lo muestra)
+      document.getElementById(id).classList.add('visible');
+    }
+  </script>
+</body>
+</html>

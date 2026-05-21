@@ -1,0 +1,250 @@
+<html>
+
+<head>
+    <title>Gràfic amb D3.js</title>
+    <!-- Carga la librería D3.js versión 6 desde su CDN -->
+    <script src="https://d3js.org/d3.v6.min.js"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; }
+        .options { margin: 16px; display: flex; justify-content: center; gap: 20px; } /* Fila de radio buttons centrada */
+        .options label { font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .legend { display: inline-block; text-align: left; margin-top: 10px; } /* Contenedor de la leyenda */
+        .legend-item { display: flex; align-items: center; margin: 4px 0; font-size: 13px; } /* Cada fila de la leyenda */
+        .legend-color { width: 14px; height: 14px; margin-right: 8px; border-radius: 2px; } /* Cuadrado de color en la leyenda */
+    </style>
+</head>
+
+<body>
+    <h2>Quota de mercat de navegadors (2020-2021)</h2>
+
+    <!-- Radio buttons: al cambiar llaman a selectChart() con el valor elegido -->
+    <div class="options">
+        <label><input type="radio" name="chart" value="bar" checked onchange="selectChart(this.value)"> Barres</label>
+        <label><input type="radio" name="chart" value="donut" onchange="selectChart(this.value)"> Donut</label>
+        <label><input type="radio" name="chart" value="pie" onchange="selectChart(this.value)"> Pastel</label>
+    </div>
+
+    <!-- Div donde D3 insertará el SVG del gráfico -->
+    <div id="container"></div>
+    <!-- Div donde se mostrará la leyenda (solo en donut y pie) -->
+    <div class="legend" id="legend"></div>
+
+    <script>
+        // Array de objetos con los datos de cada navegador
+        const data = [
+            { navegador: "Chrome", percentatge: 63.59 },
+            { navegador: "Safari", percentatge: 19.14 },
+            { navegador: "Firefox", percentatge: 3.76 },
+            { navegador: "Edge", percentatge: 3.41 },
+            { navegador: "Samsung Internet", percentatge: 3.31 },
+            { navegador: "Opera", percentatge: 2.19 },
+            { navegador: "Altres", percentatge: 4.60 }
+        ];
+
+        // Paleta de 10 colores predefinida de D3
+        const colors = d3.schemeTableau10;
+        // Escala de colores: asigna un color a cada navegador automáticamente
+        const color = d3.scaleOrdinal().domain(data.map(d => d.navegador)).range(colors);
+
+        let currentChart = "bar"; // Gráfico activo por defecto
+
+        // Actualiza currentChart y redibuja
+        function selectChart(value) {
+            currentChart = value;
+            drawChart();
+        }
+
+        // Limpia el contenedor y llama a la función de dibujo correcta
+        function drawChart() {
+            d3.select("#container").html(""); // Borra el SVG anterior
+            if (currentChart === "bar") drawBar();
+            else if (currentChart === "donut") drawDonut();
+            else drawPie();
+        }
+
+        function drawBar() {
+            // Márgenes internos del gráfico para dejar espacio a los ejes
+            const margin = { top: 20, right: 20, bottom: 70, left: 55 };
+            const width = 650 - margin.left - margin.right;   // Ancho útil
+            const height = 400 - margin.top - margin.bottom;  // Alto útil
+
+            // Crea el SVG y dentro un <g> desplazado por los márgenes
+            const svg = d3.select("#container")
+                .append("svg")
+                .attr("width", width + margin.left + margin.right)
+                .attr("height", height + margin.top + margin.bottom)
+                .append("g")
+                .attr("transform", `translate(${margin.left},${margin.top})`); // Desplaza el grupo
+
+            // Escala de bandas para el eje X (una banda por navegador, con separación 0.2)
+            const xScale = d3.scaleBand()
+                .domain(data.map(d => d.navegador))
+                .range([0, width]).padding(0.2);
+
+            // Escala lineal para el eje Y (de 0 al valor máximo del dataset)
+            const yScale = d3.scaleLinear()
+                .domain([0, d3.max(data, d => d.percentatge)])
+                .range([height, 0]); // Invertido: 0 abajo, máximo arriba
+
+            // Dibuja las barras: una rect por cada dato
+            svg.selectAll("rect")
+                .data(data).enter()
+                .append("rect")
+                .attr("x", d => xScale(d.navegador))           // Posición X según escala
+                .attr("y", d => yScale(d.percentatge))          // Posición Y según escala
+                .attr("width", xScale.bandwidth())              // Ancho de la banda
+                .attr("height", d => height - yScale(d.percentatge)) // Alto proporcional al valor
+                .attr("fill", d => color(d.navegador));         // Color según navegador
+
+            // Añade etiquetas de porcentaje encima de cada barra
+            svg.selectAll(".label")
+                .data(data).enter()
+                .append("text")
+                .text(d => d.percentatge + "%")
+                .attr("x", d => xScale(d.navegador) + xScale.bandwidth() / 2) // Centrado en la barra
+                .attr("y", d => yScale(d.percentatge) - 5)     // 5px por encima de la barra
+                .attr("text-anchor", "middle")
+                .style("font-size", "11px");
+
+            // Dibuja el eje X en la parte inferior y rota las etiquetas -30° para que no se solapen
+            svg.append("g")
+                .attr("transform", `translate(0,${height})`)
+                .call(d3.axisBottom(xScale))
+                .selectAll("text")
+                .attr("transform", "rotate(-30)")
+                .attr("text-anchor", "end");
+
+            // Dibuja el eje Y a la izquierda con formato "valor%"
+            svg.append("g")
+                .call(d3.axisLeft(yScale).tickFormat(d => d + "%"));
+
+            d3.select("#legend").html(""); // Limpia la leyenda (no se usa en barras)
+        }
+
+        function drawDonut() {
+            const width = 400, height = 400, radius = 160;
+
+            // Crea el SVG y centra el grupo en el medio del SVG
+            const svg = d3.select("#container")
+                .append("svg")
+                .attr("width", width).attr("height", height)
+                .append("g")
+                .attr("transform", `translate(${width / 2},${height / 2})`); // Centro del SVG
+
+            // d3.pie() convierte los datos en ángulos de inicio y fin para cada sector
+            const pie = d3.pie().value(d => d.percentatge)(data);
+            // arc normal: radio interior 70 (agujero del donut), radio exterior 160
+            const arc = d3.arc().innerRadius(70).outerRadius(radius);
+            // arc al hacer hover: radio exterior un poco mayor para efecto de expansión
+            const arcHover = d3.arc().innerRadius(70).outerRadius(radius + 10);
+
+            // Crea el tooltip (div flotante) que aparece al pasar el ratón
+            const tooltip = d3.select("#container")
+                .append("div")
+                .style("position", "absolute")
+                .style("background", "rgba(0,0,0,0.7)")
+                .style("color", "white")
+                .style("padding", "6px 10px")
+                .style("border-radius", "4px")
+                .style("font-size", "13px")
+                .style("pointer-events", "none") // El tooltip no interfiere con el ratón
+                .style("display", "none");       // Oculto por defecto
+
+            // Dibuja un <path> por cada sector del donut
+            svg.selectAll("path")
+                .data(pie).enter()
+                .append("path")
+                .attr("d", arc)                              // Forma del sector
+                .attr("fill", d => color(d.data.navegador)) // Color según navegador
+                .attr("stroke", "white")
+                .style("stroke-width", "2px")
+                // Al pasar el ratón: expande el sector y muestra el tooltip
+                .on("mouseover", function (event, d) {
+                    d3.select(this).attr("d", arcHover);
+                    tooltip.style("display", "block")
+                        .html(`<b>${d.data.navegador}</b>: ${d.data.percentatge}%`);
+                })
+                // Al mover el ratón: mueve el tooltip siguiendo el cursor
+                .on("mousemove", function (event) {
+                    tooltip.style("left", (event.pageX + 12) + "px")
+                        .style("top", (event.pageY - 28) + "px");
+                })
+                // Al salir: vuelve al arc normal y oculta el tooltip
+                .on("mouseout", function () {
+                    d3.select(this).attr("d", arc);
+                    tooltip.style("display", "none");
+                });
+
+            // Construye la leyenda: un item por cada navegador con su color y nombre
+            const legend = d3.select("#legend").html("");
+            data.forEach(d => {
+                const item = legend.append("div").attr("class", "legend-item");
+                item.append("div").attr("class", "legend-color")
+                    .style("background", color(d.navegador)); // Cuadrado de color
+                item.append("span").text(`${d.navegador}: ${d.percentatge}%`); // Texto
+            });
+        }
+
+        function drawPie() {
+            const width = 400, height = 400, radius = 180;
+
+            // Igual que drawDonut pero sin agujero (innerRadius = 0)
+            const svg = d3.select("#container")
+                .append("svg")
+                .attr("width", width).attr("height", height)
+                .append("g")
+                .attr("transform", `translate(${width / 2},${height / 2})`);
+
+            const pie = d3.pie().value(d => d.percentatge)(data);
+            const arc = d3.arc().innerRadius(0).outerRadius(radius);       // Sin agujero = pastel
+            const arcHover = d3.arc().innerRadius(0).outerRadius(radius + 10);
+
+            // Tooltip idéntico al del donut
+            const tooltip = d3.select("#container")
+                .append("div")
+                .style("position", "absolute")
+                .style("background", "rgba(0,0,0,0.7)")
+                .style("color", "white")
+                .style("padding", "6px 10px")
+                .style("border-radius", "4px")
+                .style("font-size", "13px")
+                .style("pointer-events", "none")
+                .style("display", "none");
+
+            // Dibuja los sectores con los mismos eventos hover que el donut
+            svg.selectAll("path")
+                .data(pie).enter()
+                .append("path")
+                .attr("d", arc)
+                .attr("fill", d => color(d.data.navegador))
+                .attr("stroke", "white")
+                .style("stroke-width", "2px")
+                .on("mouseover", function (event, d) {
+                    d3.select(this).attr("d", arcHover);
+                    tooltip.style("display", "block")
+                        .html(`<b>${d.data.navegador}</b>: ${d.data.percentatge}%`);
+                })
+                .on("mousemove", function (event) {
+                    tooltip.style("left", (event.pageX + 12) + "px")
+                        .style("top", (event.pageY - 28) + "px");
+                })
+                .on("mouseout", function () {
+                    d3.select(this).attr("d", arc);
+                    tooltip.style("display", "none");
+                });
+
+            // Leyenda igual que en el donut
+            const legend = d3.select("#legend").html("");
+            data.forEach(d => {
+                const item = legend.append("div").attr("class", "legend-item");
+                item.append("div").attr("class", "legend-color")
+                    .style("background", color(d.navegador));
+                item.append("span").text(`${d.navegador}: ${d.percentatge}%`);
+            });
+        }
+
+        drawChart(); // Dibuja el gráfico inicial (barras) al cargar la página
+    </script>
+</body>
+
+</html>

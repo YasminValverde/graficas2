@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <!-- Carga la librería Chart.js versión 2.9.3 desde CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@2.9.3/dist/Chart.min.js"></script>
+</head>
+<body>
+    <!-- Radio button para mostrar el gráfico de barras (marcado por defecto), llama a showChart con su id -->
+    <input type="radio" name="chart" id="btnBarras" checked onclick="showChart('myChart')"> <label for="btnBarras">Barras</label>
+    <!-- Radio button para mostrar el gráfico donut -->
+    <input type="radio" name="chart" id="btnDonut" onclick="showChart('myChart2')"> <label for="btnDonut">Donut</label>
+
+    <!-- Canvas donde se dibuja el gráfico de barras (visible por defecto) -->
+    <canvas id="myChart" width="600" height="400"></canvas>
+    <!-- Canvas donde se dibuja el gráfico donut (oculto por defecto) -->
+    <canvas id="myChart2" width="400" height="400" style="display:none"></canvas>
+
+    <!-- Carga el archivo JS externo que crea los gráficos -->
+    <script src="barradonut.js"></script>
+</body>
+</html>
